@@ -30,6 +30,10 @@
 
     <!-- ============ تسجيل / دخول ============ -->
     <section class="view" id="v-auth" hidden>
+      <p class="demobar" role="note">
+        <b>ديمو:</b> متحطّش إيميل حقيقي ولا باسورد بتاعك.
+      </p>
+
       <div class="hero">
         <h1>ادخل دولة اللازم</h1>
         <p class="lead">حساب واحد، وبعدها كل خدمات لازم من جوه صفحة واحدة: البريد، الدومينات، النشر، لازم تيوب، المتجر، والمحفظة.</p>
@@ -43,11 +47,11 @@
       <form class="panel" id="signupForm" novalidate>
         <label class="field">
           <span>اسمك</span>
-          <input id="suName" type="text" autocomplete="name" placeholder="مثلاً حازم" maxlength="40">
+          <input id="suName" type="text" autocomplete="off" placeholder="مثلاً حازم" maxlength="40">
         </label>
         <label class="field">
           <span>الإيميل</span>
-          <input id="suEmail" type="email" autocomplete="email" dir="ltr" placeholder="you@example.com" maxlength="120">
+          <input id="suEmail" type="email" autocomplete="off" dir="ltr" placeholder="you@example.com" maxlength="120">
         </label>
         <label class="field">
           <span>كلمة السر</span>
@@ -71,11 +75,11 @@
       <form class="panel" id="loginForm" novalidate hidden>
         <label class="field">
           <span>الإيميل</span>
-          <input id="liEmail" type="email" autocomplete="email" dir="ltr" placeholder="you@example.com" maxlength="120">
+          <input id="liEmail" type="email" autocomplete="off" dir="ltr" placeholder="you@example.com" maxlength="120">
         </label>
         <label class="field">
           <span>كلمة السر</span>
-          <input id="liPass" type="password" autocomplete="current-password" maxlength="80">
+          <input id="liPass" type="password" autocomplete="new-password" maxlength="80">
         </label>
         <p class="err" id="liErr" role="alert" hidden></p>
         <button class="primary" type="submit">دخول</button>
@@ -86,8 +90,8 @@
     <!-- ============ تأكيد الإيميل ============ -->
     <section class="view" id="v-confirm" hidden>
       <div class="hero small">
-        <h1>أكد إيميلك</h1>
-        <p class="lead">بعتنا كود على <bdi id="cfEmail" dir="ltr"></bdi>.</p>
+        <h1>كود التأكيد</h1>
+        <p class="lead">ده كود ديمو ظاهر هنا على الشاشة، مش بيتبعت على إيميل. الحساب: <bdi id="cfEmail" dir="ltr"></bdi></p>
       </div>
 
       <div class="panel">
@@ -96,7 +100,7 @@
           <b class="code" id="cfCode" dir="ltr">------</b>
         </div>
         <p class="note demo">
-          <b>ده ديمو.</b> مفيش إيميل حقيقي بيتبعت، فالكود بيظهر هنا على الشاشة. في النسخة الحقيقية بيوصلك على بريدك.
+          <b>ده ديمو.</b> الكود اللي فوق هو اللي تكتبه تحت. مفيش إيميل بيوصل، ومفيش باسورد حقيقي محفوظ.
         </p>
         <label class="field">
           <span>اكتب الكود</span>
