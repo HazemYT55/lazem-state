@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0e12">
+<meta name="description" content="دولة اللازم: حساب واحد وكل خدمات لازم، ومعاه محفظة تجريبية بعملة لازم.">
+<title>دولة اللازم · Lazem State</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230c0e12'/%3E%3Ctext%20x='32'%20y='45'%20font-family='Segoe%20UI,Arial,sans-serif'%20font-size='38'%20font-weight='600'%20fill='%238ab4f8'%20text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="#/auth" id="brandLink">
+      <span class="mark">L</span>
+      <span class="brandtext">
+        <b>دولة اللازم</b>
+        <small>حساب واحد · كل الخدمات</small>
+      </span>
+    </a>
+    <div class="topside">
+      <span class="balchip" id="balChip" hidden></span>
+      <button class="ghost" type="button" id="hubBtn" hidden>الرئيسية</button>
+    </div>
+  </header>
+
+  <main id="app">
+
+    <!-- ============ تسجيل / دخول ============ -->
+    <section class="view" id="v-auth" hidden>
+      <div class="hero">
+        <h1>ادخل دولة اللازم</h1>
+        <p class="lead">حساب واحد، وبعدها كل خدمات لازم من جوه صفحة واحدة: البريد، الدومينات، النشر، لازم تيوب، المتجر، والمحفظة.</p>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab on" type="button" data-tab="signup" role="tab" aria-selected="true">سجل الآن</button>
+        <button class="tab" type="button" data-tab="login" role="tab" aria-selected="false">دخول</button>
+      </div>
+
+      <form class="panel" id="signupForm" novalidate>
+        <label class="field">
+          <span>اسمك</span>
+          <input id="suName" type="text" autocomplete="name" placeholder="مثلاً حازم" maxlength="40">
+        </label>
+        <label class="field">
+          <span>الإيميل</span>
+          <input id="suEmail" type="email" autocomplete="email" dir="ltr" placeholder="you@example.com" maxlength="120">
+        </label>
+        <label class="field">
+          <span>كلمة السر</span>
+          <input id="suPass" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل" maxlength="80">
+        </label>
+        <label class="field">
+          <span>كلمة السر تاني</span>
+          <input id="suPass2" type="password" autocomplete="new-password" placeholder="اكتبها تاني" maxlength="80">
+        </label>
+
+        <p class="rule">
+          <b>إيميل واحد = حساب واحد.</b>
+          عشان محدش يعمل مية حساب، كل حساب لازم يتأكد من إيميله الأول، والإيميل الواحد مش بيعمل حساب تاني.
+        </p>
+
+        <p class="err" id="suErr" role="alert" hidden></p>
+        <button class="primary" type="submit">سجل الآن</button>
+        <p class="fine" id="suSlots"></p>
+      </form>
+
+      <form class="panel" id="loginForm" novalidate hidden>
+        <label class="field">
+          <span>الإيميل</span>
+          <input id="liEmail" type="email" autocomplete="email" dir="ltr" placeholder="you@example.com" maxlength="120">
+        </label>
+        <label class="field">
+          <span>كلمة السر</span>
+          <input id="liPass" type="password" autocomplete="current-password" maxlength="80">
+        </label>
+        <p class="err" id="liErr" role="alert" hidden></p>
+        <button class="primary" type="submit">دخول</button>
+        <p class="fine">الحساب بيتحفظ على الجهاز ده، فتقدر تقفل وتيجي تاني وتلاقيه.</p>
+      </form>
+    </section>
+
+    <!-- ============ تأكيد الإيميل ============ -->
+    <section class="view" id="v-confirm" hidden>
+      <div class="hero small">
+        <h1>أكد إيميلك</h1>
+        <p class="lead">بعتنا كود على <bdi id="cfEmail" dir="ltr"></bdi>.</p>
+      </div>
+
+      <div class="panel">
+        <div class="codebox">
+          <span class="codelabel">الكود</span>
+          <b class="code" id="cfCode" dir="ltr">------</b>
+        </div>
+        <p class="note demo">
+          <b>ده ديمو.</b> مفيش إيميل حقيقي بيتبعت، فالكود بيظهر هنا على الشاشة. في النسخة الحقيقية بيوصلك على بريدك.
+        </p>
+        <label class="field">
+          <span>اكتب الكود</span>
+          <input id="cfInput" type="text" inputmode="numeric" dir="ltr" maxlength="6" placeholder="______" autocomplete="one-time-code">
+        </label>
+        <p class="err" id="cfErr" role="alert" hidden></p>
+        <button class="primary" type="button" id="cfBtn">تأكيد وبدء</button>
+        <button class="linkbtn" type="button" id="cfBack">رجوع</button>
+      </div>
+    </section>
+
+    <!-- ============ أسئلة المساعد ============ -->
+    <section class="view" id="v-ask" hidden>
+      <div class="hero small">
+        <h1>مساعد لازم</h1>
+        <p class="lead">سؤالين سريعين قبل ما نفتحلك الدولة.</p>
+      </div>
+      <div class="chat" id="askChat"></div>
+      <div class="panel" id="askPanel">
+        <label class="field">
+          <span id="askLabel">إجابتك</span>
+          <textarea id="askInput" rows="3" maxlength="400" placeholder="اكتب براحتك…"></textarea>
+        </label>
+        <button class="primary" type="button" id="askSend">رد</button>
+        <button class="linkbtn" type="button" id="askSkip">عدّي السؤالين</button>
+      </div>
+    </section>
+
+    <!-- ============ الرئيسية ============ -->
+    <section class="view" id="v-hub" hidden>
+      <div class="hubhead">
+        <div>
+          <h1 id="hubHello">أهلاً</h1>
+          <p class="lead" id="hubSub">كل حاجة في لازم من هنا.</p>
+        </div>
+        <button class="walletcard" type="button" data-go="wallet">
+          <span class="wlabel">محفظتك</span>
+          <span class="wamount" id="hubBalance">0 لازم</span>
+          <span class="wgo">افتح المحفظة ←</span>
+        </button>
+      </div>
+      <div class="grid" id="hubGrid"></div>
+    </section>
+
+    <!-- ============ المحفظة ============ -->
+    <section class="view" id="v-wallet" hidden>
+      <button class="back" type="button" data-go="hub">→ الرئيسية</button>
+      <div class="balancebox">
+        <span class="blabel">رصيدك</span>
+        <span class="bamount" id="walletBalance">0</span>
+        <span class="bcur">لازم</span>
+        <span class="bdemo">أرقام ديمو · مفيش فلوس حقيقية</span>
+      </div>
+
+      <div class="panel">
+        <h2>تحويل</h2>
+        <form id="trForm" novalidate>
+          <label class="field">
+            <span>إيميل اللي هتحوله</span>
+            <input id="trTo" type="email" dir="ltr" placeholder="friend@example.com" maxlength="120">
+          </label>
+          <label class="field">
+            <span>المبلغ (لازم)</span>
+            <input id="trAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="100">
+          </label>
+          <label class="field">
+            <span>ملاحظة (اختياري)</span>
+            <input id="trNote" type="text" maxlength="80" placeholder="مثلاً: تمن الأكل">
+          </label>
+          <p class="err" id="trErr" role="alert" hidden></p>
+          <button class="primary" type="submit">حوّل</button>
+        </form>
+        <button class="ghost wide" type="button" id="topupBtn">شحن تجريبي +100 لازم</button>
+        <p class="fine">التحويل بيشتغل بين الحسابات اللي على الجهاز ده. الحسابات في النسخة التجريبية متخزنة في المتصفح، مش على سيرفر.</p>
+      </div>
+
+      <div class="panel">
+        <h2>آخر الحركات</h2>
+        <ul class="ledger" id="ledgerList"></ul>
+      </div>
+    </section>
+
+    <!-- ============ الحساب ============ -->
+    <section class="view" id="v-account" hidden>
+      <button class="back" type="button" data-go="hub">→ الرئيسية</button>
+      <div class="panel">
+        <h2>حسابك</h2>
+        <dl class="facts" id="accFacts"></dl>
+        <div class="answers" id="accAnswers"></div>
+      </div>
+      <div class="panel">
+        <h2>خروج وحذف</h2>
+        <button class="ghost wide" type="button" id="logoutBtn">تسجيل الخروج</button>
+        <hr>
+        <p class="warn">حذف الحساب بيمسح كل حاجة عليه: بياناته ورصيده وحركاته. مفيش رجوع بعدها.</p>
+        <label class="field">
+          <span>اكتب كلمة «احذف» عشان تتأكد</span>
+          <input id="delWord" type="text" placeholder="احذف" maxlength="10">
+        </label>
+        <p class="err" id="delErr" role="alert" hidden></p>
+        <button class="danger" type="button" id="delBtn">احذف الحساب</button>
+      </div>
+    </section>
+
+    <!-- ============ خدمة ============ -->
+    <section class="view" id="v-svc" hidden>
+      <button class="back" type="button" data-go="hub">→ الرئيسية</button>
+      <div class="svcbox">
+        <span class="svcico" id="svcIcon"></span>
+        <h1 id="svcName">خدمة</h1>
+        <p class="lead" id="svcDesc"></p>
+        <p class="soon">الخدمة دي لسه مش مبنية. لما نبدأ فيها هتلاقيها هنا بنفس الحساب.</p>
+      </div>
+    </section>
+
+    <!-- ============ مساعدة ============ -->
+    <section class="view" id="v-help" hidden>
+      <button class="back" type="button" data-go="hub">→ الرئيسية</button>
+      <div class="panel">
+        <h2>إيه اللي بيشتغل فعلاً؟</h2>
+        <ul class="plain">
+          <li><b>الحساب:</b> تسجيل، تأكيد إيميل، دخول، خروج، وحذف الحساب بكل بياناته.</li>
+          <li><b>المحفظة:</b> رصيد بعملة «لازم» وتحويل بين الحسابات اللي على نفس الجهاز، مع سجل حركات.</li>
+          <li>الباقي — البريد، الدومينات، النشر، لازم تيوب، المتجر، البحث — لسه صفحات معلّمة «قريباً».</li>
+        </ul>
+        <h2>حدود الديمو</h2>
+        <ul class="plain">
+          <li>مفيش فلوس حقيقية، ولا دفع، ولا سحب، ولا أي بيانات دفع.</li>
+          <li>مفيش إيميل حقيقي بيتبعت؛ كود التأكيد بيظهر على الشاشة.</li>
+          <li>كل حاجة متخزنة في المتصفح على الجهاز ده. لو مسحت بيانات المتصفح، الحسابات تروح.</li>
+          <li>الحساب على الموبايل منفصل عن الحساب على الكمبيوتر، لأن مفيش سيرفر لسه.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <span>دولة اللازم · نسخة تجريبية</span>
+    <a href="#/help">إيه اللي شغال؟</a>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
