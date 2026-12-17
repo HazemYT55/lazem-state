@@ -114,8 +114,8 @@ window.LAZEM_I18N = {
 
 // App names, one line each, and the extra demo apps that are not built yet.
 window.LAZEM_APPS = [
-  { id: 'lazemai', icon: 'spark', built: true, url: 'https://hazemyt55.github.io/Lazem-AI/' },
-  { id: 'blox', icon: 'blocks', built: true, url: 'https://hazemyt55.github.io/lazem-blox/' },
+  { id: 'lazemai', icon: 'spark', built: true, shell: true, url: 'https://hazemyt55.github.io/Lazem-AI/' },
+  { id: 'blox', icon: 'blocks', built: true, shell: true, url: 'https://hazemyt55.github.io/lazem-blox/' },
   { id: 'mail', icon: 'mail', built: true },
   { id: 'news', icon: 'news', built: true },
   { id: 'tube', icon: 'play', built: true },
@@ -133,3 +133,62 @@ window.LAZEM_NAMES = {
   ar: { lazemai: 'لازِم AI', blox: 'Lazem-blox', mail: 'البريد', news: 'الأخبار', tube: 'لازِم تيوب', market: 'السوق', wallet: 'المحفظة', domains: 'دومينات', publish: 'نشر موقع', search: 'البحث', lazemide: 'لازم IDE', games: 'ألعاب', music: 'موسيقى', maps: 'خرايط', account: 'الحساب', settings: 'الإعدادات', appstore: 'الأب ستور' },
   en: { lazemai: 'Lazem AI', blox: 'Lazem Blox', mail: 'Mail', news: 'News', tube: 'LazemTube', market: 'Market', wallet: 'Wallet', domains: 'Domains', publish: 'Publish', search: 'Search', lazemide: 'Lazem IDE', games: 'Games', music: 'Music', maps: 'Maps', account: 'Account', settings: 'Settings', appstore: 'App Store' }
 };
+
+// Second batch of words: the settings app, the mail app, the market and the account.
+(function () {
+  var extra = {
+    ar: {
+      setLook: 'المظهر', setText: 'النص', setLang: 'اللغة والمنطقة', setApp: 'التطبيقات',
+      accent: 'لون التمييز', accentBlue: 'أزرق', accentGreen: 'أخضر', accentPurple: 'بنفسجي', accentOrange: 'برتقالي', accentPink: 'وردي', accentTeal: 'تركواز',
+      font: 'الخط', fontDefault: 'الافتراضي', fontSegoe: 'Segoe UI', fontTahoma: 'Tahoma', fontArial: 'Arial', fontSerif: 'Times', fontMono: 'Courier',
+      textSize: 'حجم الخط', sizeXS: 'صغير جدًا', sizeS: 'صغير', sizeM: 'عادي', sizeL: 'كبير', sizeXL: 'كبير جدًا',
+      lineHeight: 'تباعد السطور', lhTight: 'ضيق', lhNormal: 'عادي', lhLoose: 'واسع',
+      weight: 'سُمك الخط', fwRegular: 'عادي', fwMedium: 'متوسط', fwBold: 'عريض',
+      wallpaper: 'الخلفية', wallA: 'ليلي', wallB: 'بحر', wallC: 'غروب',
+      notifications: 'الإشعارات', notifHint: 'الرسائل اللي بتظهر تحت', sounds: 'الأصوات', soundsHint: 'نغمة قصيرة مع كل حركة',
+      motion: 'تقليل الحركة', motionHint: 'يقفل الأنيميشن',
+      inbox: 'الوارد', sent: 'المرسل', compose: 'اكتب رسالة', toLabel: 'إلى', subjLabel: 'الموضوع', bodyLabel: 'الرسالة',
+      sendBtn: 'ابعت', sentEmpty: 'مفيش رسائل مرسلة لسه.', inboxEmpty: 'الوارد فاضي.',
+      buy: 'اشتري', owned: 'معاك', notEnough: 'الرصيد مش كفاية', itemsOwned: 'اللي اشتريته',
+      readArticle: 'اقرأ', watchNow: 'شوف', minutes: 'دقيقة',
+      siteLabel: 'اسم الموقع', publishBtn: 'انشر', publishHint: 'اكتب اسم الموقع واضغط انشر، هيطلعلك لينك ديمو.', publishedTo: 'موقعك اتنشر على',
+      photo: 'صورتك', changePhoto: 'غيّر الصورة', displayName: 'الاسم الظاهر', saveName: 'احفظ الاسم', nameSaved: 'الاسم اتغير',
+      emailFixed: 'الإيميل مش بيتغير.',
+      tBought: 'اشتريت {n}', tNotEnough: 'مش كفاية', tPublished: 'الموقع اتنشر (ديمو)', tPhoto: 'الصورة اتغيرت', tSent: 'الرسالة اتبعتت',
+      searchAll: 'دوّر في كل حاجة: رسايل، أخبار، فيديو، السوق، تطبيقات', results: 'نتايج',
+      aiBal: 'رصيدك المشترك', aiLevel: 'مستوى المساعد', aiUpgrade: 'طوّر المساعد', aiCost: 'التكلفة', aiMax: 'وصلت لآخر مستوى',
+      aiOpen: 'افتح لازِم AI الحقيقي', aiNote: 'التطوير بياخد من نفس رصيد لازم اللي في المحفظة والسوق.',
+      bloxBal: 'رصيدك المشترك', bloxOpen: 'افتح Lazem-blox', bloxNote: 'نفس الرصيد اللي بتصرفه في السوق وتبعته من المحفظة. الموقع الحقيقي لسه منفصل، ده باب الدولة ليه.',
+      sharedNote: 'رصيد واحد لكل التطبيقات.', tUpgraded: 'المساعد بقى مستوى {n}'
+
+    },
+    en: {
+      setLook: 'Appearance', setText: 'Text', setLang: 'Language and region', setApp: 'Apps',
+      accent: 'Accent colour', accentBlue: 'Blue', accentGreen: 'Green', accentPurple: 'Purple', accentOrange: 'Orange', accentPink: 'Pink', accentTeal: 'Teal',
+      font: 'Font', fontDefault: 'Default', fontSegoe: 'Segoe UI', fontTahoma: 'Tahoma', fontArial: 'Arial', fontSerif: 'Times', fontMono: 'Courier',
+      textSize: 'Text size', sizeXS: 'Tiny', sizeS: 'Small', sizeM: 'Normal', sizeL: 'Large', sizeXL: 'Extra large',
+      lineHeight: 'Line spacing', lhTight: 'Tight', lhNormal: 'Normal', lhLoose: 'Loose',
+      weight: 'Font weight', fwRegular: 'Regular', fwMedium: 'Medium', fwBold: 'Bold',
+      wallpaper: 'Wallpaper', wallA: 'Night', wallB: 'Sea', wallC: 'Sunset',
+      notifications: 'Notifications', notifHint: 'The small messages at the bottom', sounds: 'Sounds', soundsHint: 'A short tone with every action',
+      motion: 'Reduce motion', motionHint: 'Turns animation off',
+      inbox: 'Inbox', sent: 'Sent', compose: 'Compose', toLabel: 'To', subjLabel: 'Subject', bodyLabel: 'Message',
+      sendBtn: 'Send', sentEmpty: 'Nothing sent yet.', inboxEmpty: 'Inbox is empty.',
+      buy: 'Buy', owned: 'Owned', notEnough: 'Not enough balance', itemsOwned: 'What you bought',
+      readArticle: 'Read', watchNow: 'Watch', minutes: 'min',
+      siteLabel: 'Site name', publishBtn: 'Publish', publishHint: 'Type a site name and press publish to get a demo link.', publishedTo: 'Your site is published at',
+      photo: 'Your photo', changePhoto: 'Change photo', displayName: 'Display name', saveName: 'Save name', nameSaved: 'Name updated',
+      emailFixed: 'The email cannot be changed.',
+      tBought: 'Bought {n}', tNotEnough: 'Not enough', tPublished: 'Site published (demo)', tPhoto: 'Photo updated', tSent: 'Message sent',
+      searchAll: 'Search everything: mail, news, video, market, apps', results: 'Results',
+      aiBal: 'Your shared balance', aiLevel: 'Assistant level', aiUpgrade: 'Upgrade the assistant', aiCost: 'Cost', aiMax: 'Top level reached',
+      aiOpen: 'Open the real Lazem AI', aiNote: 'Upgrades spend the same Lazem as the wallet and the market.',
+      bloxBal: 'Your shared balance', bloxOpen: 'Open Lazem-blox', bloxNote: 'The same balance you spend in the market and send from the wallet. The real site is still separate; this is the state door to it.',
+      sharedNote: 'One balance across every app.', tUpgraded: 'Assistant is now level {n}'
+
+    }
+  };
+  Object.keys(extra).forEach(function (l) {
+    Object.assign(window.LAZEM_I18N[l], extra[l]);
+  });
+})();

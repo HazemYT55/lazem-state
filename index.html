@@ -128,7 +128,7 @@
 
     <!-- ============ التليفون ============ -->
     <section class="view" id="v-phone" hidden>
-      <div class="phone" id="phone">
+      <div class="shell">
         <div class="statusbar">
           <span id="sbTime">9:41</span>
           <span class="sbicons" aria-hidden="true">
@@ -137,6 +137,15 @@
             <svg viewBox="0 0 26 14" width="22" height="12"><rect x="0.5" y="1.5" width="21" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2.5" y="3.5" width="15" height="7" rx="1.5" fill="currentColor"/><path d="M23 5.5v3a2 2 0 0 0 0-3z" fill="currentColor" fill-opacity=".5"/></svg>
           </span>
         </div>
+
+        <div class="topbar">
+          <button class="avatar" id="avatarBtn" type="button" aria-label="الحساب">
+            <img id="avatarImg" alt="" hidden>
+            <span id="avatarInitial">ح</span>
+          </button>
+          <button class="balchip2" id="topBal" type="button"></button>
+        </div>
+
         <div class="screen" id="screen"></div>
         <nav class="dock" id="dock" aria-label="التطبيقات الأساسية"></nav>
       </div>

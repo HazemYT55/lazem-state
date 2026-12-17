@@ -34,12 +34,16 @@
   };
 
   // ---------- state ----------
+  var SET_DEFAULTS = { theme: 'dark', accent: 'blue', font: 'default', fs: 'm', lh: 'normal', fw: 'regular', lang: 'ar', notif: true, sound: false, motion: 'on', wall: 'a' };
   var state = load();
   var askStep = 0;
   var toastTimer = null;
 
+
   function blank() {
-    return { accounts: {}, session: null, settings: { theme: 'dark', fs: 'm', lang: 'ar' } };
+    var st = {};
+    Object.keys(SET_DEFAULTS).forEach(function (k) { st[k] = SET_DEFAULTS[k]; });
+    return { accounts: {}, session: null, settings: st };
   }
 
   function load() {
@@ -52,14 +56,21 @@
       s.accounts = p.accounts;
       s.session = p.session || null;
       if (p.settings) {
-        if (p.settings.theme === 'light') s.settings.theme = 'light';
-        if (p.settings.fs === 's' || p.settings.fs === 'l') s.settings.fs = p.settings.fs;
-        if (p.settings.lang === 'en') s.settings.lang = 'en';
+        Object.keys(SET_DEFAULTS).forEach(function (k) {
+          if (typeof p.settings[k] !== 'undefined') s.settings[k] = p.settings[k];
+        });
       }
       Object.keys(s.accounts).forEach(function (k) {
         var a = s.accounts[k];
         if (!a.installed) a.installed = [];
         if (!a.answers) a.answers = {};
+        if (!a.data) a.data = {};
+        if (!a.data.mail) a.data.mail = { sent: [], read: [] };
+        if (!a.data.news) a.data.news = { read: [] };
+        if (!a.data.market) a.data.market = { owned: [] };
+        if (!a.data.sites) a.data.sites = [];
+        if (!a.data.ai) a.data.ai = { level: 1 };
+        if (!a.avatar) a.avatar = '';
         if (!a.ledger) a.ledger = [];
       });
       return s;
@@ -125,6 +136,7 @@
   function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
 
   function toast(msg) {
+    if (!state.settings.notif) return;
     var el = $('toast');
     el.textContent = msg;
     el.classList.add('show');
@@ -140,12 +152,54 @@
   function accountCount() { return Object.keys(state.accounts).length; }
 
   // ---------- theme, font, language ----------
+  var ACCENTS = {
+    blue: { dark: '#8ab4f8', light: '#1f6feb' },
+    green: { dark: '#6ee7a8', light: '#128a56' },
+    purple: { dark: '#b39dff', light: '#6b46e0' },
+    orange: { dark: '#ffb27a', light: '#c9601a' },
+    pink: { dark: '#ff9ed2', light: '#c62f8f' },
+    teal: { dark: '#6fe3e3', light: '#0d8484' }
+  };
+
+  function hexSoft(hex) {
+    var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    return 'rgba(' + r + ', ' + g + ', ' + b + ', 0.15)';
+  }
+
   function applyPrefs() {
     var h = document.documentElement;
-    h.setAttribute('data-theme', state.settings.theme);
-    h.setAttribute('data-fs', state.settings.fs);
+    var st = state.settings;
+    h.setAttribute('data-theme', st.theme);
+    h.setAttribute('data-fs', st.fs);
+    h.setAttribute('data-font', st.font);
+    h.setAttribute('data-lh', st.lh);
+    h.setAttribute('data-fw', st.fw);
+    h.setAttribute('data-motion', st.motion);
+    h.setAttribute('data-wall', st.wall);
     h.setAttribute('lang', lang());
     h.setAttribute('dir', lang() === 'ar' ? 'rtl' : 'ltr');
+
+    var pair = ACCENTS[st.accent] || ACCENTS.blue;
+    var col = st.theme === 'light' ? pair.light : pair.dark;
+    h.style.setProperty('--accent', col);
+    h.style.setProperty('--accent-soft', hexSoft(col));
+  }
+
+  function beep() {
+    if (!state.settings.sound) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!window.__actx) window.__actx = new Ctx();
+      var ctx = window.__actx;
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = 660;
+      g.gain.value = 0.05;
+      o.connect(g); g.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + 0.09);
+    } catch (e) {}
   }
 
   function applyText() {
@@ -188,6 +242,7 @@
     if (me() && view === 'auth') view = 'phone';
 
     VIEWS.forEach(function (v) { $('v-' + v).hidden = (v !== view); });
+    document.body.classList.toggle('appmode', view === 'phone');
 
     if (view === 'auth') renderAuth();
     if (view === 'confirm') renderConfirm();
@@ -281,7 +336,8 @@
     state.accounts[p.email] = {
       id: uid(), name: p.name, email: p.email, salt: p.salt, hash: p.hash,
       createdAt: p.at, confirmedAt: Date.now(), balance: START_BALANCE,
-      answers: {}, installed: [],
+      answers: {}, installed: [], avatar: '',
+      data: { mail: { sent: [], read: [] }, news: { read: [] }, market: { owned: [] }, sites: [], ai: { level: 1 } },
       ledger: [{ id: uid(), ts: Date.now(), dir: 'in', amount: START_BALANCE, note: 'welcome', peer: { name: '', email: '' }, balanceAfter: START_BALANCE }]
     };
     state.session = p.email;
@@ -376,7 +432,9 @@
   }
 
   function linkFor(id) {
-    for (var i = 0; i < APPS.length; i++) if (APPS[i].id === id && APPS[i].url) return APPS[i].url;
+    for (var i = 0; i < APPS.length; i++) {
+      if (APPS[i].id === id && APPS[i].url && !APPS[i].shell) return APPS[i].url;
+    }
     return null;
   }
 
@@ -384,12 +442,13 @@
     renderDock();
     var a = me();
     if (!a) { go('/auth'); return; }
+    updateTopbar(a);
     var screen = $('screen');
     screen.textContent = '';
 
     if (!appId) { renderHome(screen, a); return; }
-
     if (linkFor(appId)) { go('/phone'); return; }
+
     var known = BUILTINS.indexOf(appId) > -1 || APPS.some(function (x) { return x.id === appId; });
     if (!known) { go('/phone'); return; }
     if (APPS.some(function (x) { return x.id === appId; }) && a.installed.indexOf(appId) < 0) { go('/phone'); return; }
@@ -415,13 +474,22 @@
     else if (appId === 'settings') appSettings(body, a);
     else if (appId === 'account') appAccount(body, a);
     else if (appId === 'wallet') appWallet(body, a);
-    else if (appId === 'mail') appMail(body);
-    else if (appId === 'news') appNews(body);
-    else if (appId === 'tube') appTube(body);
-    else if (appId === 'market') appMarket(body);
+    else if (appId === 'mail') appMail(body, a);
+    else if (appId === 'news') appNews(body, a);
+    else if (appId === 'tube') appTube(body, a);
+    else if (appId === 'market') appMarket(body, a);
     else if (appId === 'domains') appDomains(body);
-    else if (appId === 'publish') appPublish(body);
+    else if (appId === 'publish') appPublish(body, a);
     else if (appId === 'search') appSearch(body, a);
+    else if (appId === 'lazemai') appAI(body, a);
+    else if (appId === 'blox') appBlox(body, a);
+  }
+
+  function updateTopbar(a) {
+    var img = $('avatarImg'), init = $('avatarInitial');
+    if (a.avatar) { img.src = a.avatar; img.hidden = false; init.hidden = true; }
+    else { img.hidden = true; img.removeAttribute('src'); init.hidden = false; init.textContent = (a.name || '?').trim().charAt(0); }
+    $('topBal').textContent = fmt(a.balance) + (lang() === 'en' ? ' Lazem' : ' لازم');
   }
 
   function renderHome(screen, a) {
@@ -505,7 +573,7 @@
         done.className = 'pill done';
         done.textContent = t('installed');
         done.addEventListener('click', function () {
-          if (app.url) window.open(app.url, '_blank', 'noopener');
+          if (app.url && !app.shell) window.open(app.url, '_blank', 'noopener');
           else go('/app/' + app.id);
         });
         var rm = document.createElement('button');
@@ -554,38 +622,72 @@
 
   // ---------- settings ----------
   function appSettings(body, a) {
-    var card = document.createElement('div');
-    card.className = 'cardblock';
+    var look = group(t('setLook'));
+    look.appendChild(row2(t('theme'), chips([
+      ['dark', t('themeDark'), state.settings.theme === 'dark', function () { setPref('theme', 'dark'); }],
+      ['light', t('themeLight'), state.settings.theme === 'light', function () { setPref('theme', 'light'); }]
+    ])));
+    look.appendChild(row2(t('wallpaper'), chips([
+      ['a', t('wallA'), state.settings.wall === 'a', function () { setPref('wall', 'a'); }],
+      ['b', t('wallB'), state.settings.wall === 'b', function () { setPref('wall', 'b'); }],
+      ['c', t('wallC'), state.settings.wall === 'c', function () { setPref('wall', 'c'); }]
+    ])));
+    look.appendChild(row2(t('accent'), swatches()));
+    body.appendChild(look);
 
-    card.appendChild(segRow(t('theme'), [
-      { k: 'dark', label: t('themeDark'), on: state.settings.theme === 'dark', set: function () { state.settings.theme = 'dark'; save(); applyPrefs(); route(); } },
-      { k: 'light', label: t('themeLight'), on: state.settings.theme === 'light', set: function () { state.settings.theme = 'light'; save(); applyPrefs(); route(); } }
-    ]));
+    var text = group(t('setText'));
+    text.appendChild(row2(t('font'), chips([
+      ['default', t('fontDefault'), state.settings.font === 'default', function () { setPref('font', 'default'); }],
+      ['segoe', t('fontSegoe'), state.settings.font === 'segoe', function () { setPref('font', 'segoe'); }],
+      ['tahoma', t('fontTahoma'), state.settings.font === 'tahoma', function () { setPref('font', 'tahoma'); }],
+      ['arial', t('fontArial'), state.settings.font === 'arial', function () { setPref('font', 'arial'); }],
+      ['serif', t('fontSerif'), state.settings.font === 'serif', function () { setPref('font', 'serif'); }],
+      ['mono', t('fontMono'), state.settings.font === 'mono', function () { setPref('font', 'mono'); }]
+    ])));
+    text.appendChild(row2(t('textSize'), chips([
+      ['xs', t('sizeXS'), state.settings.fs === 'xs', function () { setPref('fs', 'xs'); }],
+      ['s', t('sizeS'), state.settings.fs === 's', function () { setPref('fs', 's'); }],
+      ['m', t('sizeM'), state.settings.fs === 'm', function () { setPref('fs', 'm'); }],
+      ['l', t('sizeL'), state.settings.fs === 'l', function () { setPref('fs', 'l'); }],
+      ['xl', t('sizeXL'), state.settings.fs === 'xl', function () { setPref('fs', 'xl'); }]
+    ])));
+    text.appendChild(row2(t('lineHeight'), chips([
+      ['tight', t('lhTight'), state.settings.lh === 'tight', function () { setPref('lh', 'tight'); }],
+      ['normal', t('lhNormal'), state.settings.lh === 'normal', function () { setPref('lh', 'normal'); }],
+      ['loose', t('lhLoose'), state.settings.lh === 'loose', function () { setPref('lh', 'loose'); }]
+    ])));
+    text.appendChild(row2(t('weight'), chips([
+      ['regular', t('fwRegular'), state.settings.fw === 'regular', function () { setPref('fw', 'regular'); }],
+      ['medium', t('fwMedium'), state.settings.fw === 'medium', function () { setPref('fw', 'medium'); }],
+      ['bold', t('fwBold'), state.settings.fw === 'bold', function () { setPref('fw', 'bold'); }]
+    ])));
+    body.appendChild(text);
 
-    card.appendChild(segRow(t('fontSize'), [
-      { k: 's', label: t('fsS'), on: state.settings.fs === 's', set: function () { state.settings.fs = 's'; save(); applyPrefs(); route(); } },
-      { k: 'm', label: t('fsM'), on: state.settings.fs === 'm', set: function () { state.settings.fs = 'm'; save(); applyPrefs(); route(); } },
-      { k: 'l', label: t('fsL'), on: state.settings.fs === 'l', set: function () { state.settings.fs = 'l'; save(); applyPrefs(); route(); } }
-    ]));
+    var langG = group(t('setLang'));
+    langG.appendChild(row2(t('language'), chips([
+      ['ar', t('langAr'), lang() === 'ar', function () { setPref('lang', 'ar'); applyText(); }],
+      ['en', t('langEn'), lang() === 'en', function () { setPref('lang', 'en'); applyText(); }]
+    ])));
+    body.appendChild(langG);
 
-    card.appendChild(segRow(t('language'), [
-      { k: 'ar', label: t('langAr'), on: lang() === 'ar', set: function () { state.settings.lang = 'ar'; save(); applyPrefs(); applyText(); route(); } },
-      { k: 'en', label: t('langEn'), on: lang() === 'en', set: function () { state.settings.lang = 'en'; save(); applyPrefs(); applyText(); route(); } }
-    ]));
+    var sys = group(t('setApp'));
+    sys.appendChild(switchRow(t('notifications'), t('notifHint'), state.settings.notif, function () {
+      state.settings.notif = !state.settings.notif; save(); route();
+    }));
+    sys.appendChild(switchRow(t('sounds'), t('soundsHint'), state.settings.sound, function () {
+      state.settings.sound = !state.settings.sound; save(); if (state.settings.sound) beep(); route();
+    }));
+    sys.appendChild(switchRow(t('motion'), t('motionHint'), state.settings.motion === 'off', function () {
+      state.settings.motion = state.settings.motion === 'off' ? 'on' : 'off'; save(); applyPrefs(); route();
+    }));
+    body.appendChild(sys);
 
-    body.appendChild(card);
-
-    var card2 = document.createElement('div');
-    card2.className = 'cardblock';
-    var h = document.createElement('h3');
-    h.textContent = t('installedApps');
-    card2.appendChild(h);
-
+    var apps = group(t('installedApps'));
     if (!a.installed.length) {
       var e = document.createElement('p');
       e.className = 'empty';
       e.textContent = t('noInstalled');
-      card2.appendChild(e);
+      apps.appendChild(e);
     } else {
       var ul = document.createElement('ul');
       ul.className = 'setlist';
@@ -609,30 +711,89 @@
         li.appendChild(rm);
         ul.appendChild(li);
       });
-      card2.appendChild(ul);
+      apps.appendChild(ul);
     }
-    body.appendChild(card2);
+    body.appendChild(apps);
   }
 
-  function segRow(label, options) {
-    var row = document.createElement('div');
-    row.className = 'setrow';
-    var sl = document.createElement('span');
-    sl.className = 'sl';
-    sl.textContent = label;
-    var seg = document.createElement('span');
-    seg.className = 'seg';
-    options.forEach(function (o) {
+  function group(title) {
+    var g = document.createElement('div');
+    g.className = 'setgroup';
+    var h = document.createElement('h3');
+    h.textContent = title;
+    g.appendChild(h);
+    return g;
+  }
+
+  function row2(label, control) {
+    var r = document.createElement('div');
+    r.className = 'setrow2';
+    var l = document.createElement('span');
+    l.className = 'sl';
+    l.textContent = label;
+    r.appendChild(l);
+    r.appendChild(control);
+    return r;
+  }
+
+  function chips(opts) {
+    var wrap = document.createElement('span');
+    wrap.className = 'chips';
+    opts.forEach(function (o) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = o.on ? 'on' : '';
-      b.textContent = o.label;
-      b.addEventListener('click', o.set);
-      seg.appendChild(b);
+      b.className = 'chip' + (o[2] ? ' on' : '');
+      b.textContent = o[1];
+      b.addEventListener('click', o[3]);
+      wrap.appendChild(b);
     });
-    row.appendChild(sl);
-    row.appendChild(seg);
-    return row;
+    return wrap;
+  }
+
+  function swatches() {
+    var wrap = document.createElement('span');
+    wrap.className = 'chips';
+    var list = [['blue', '#1f6feb'], ['green', '#1f9d63'], ['purple', '#7c5cff'], ['orange', '#e2761b'], ['pink', '#d6409f'], ['teal', '#0f9b9b']];
+    list.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch' + (state.settings.accent === c[0] ? ' on' : '');
+      b.style.background = c[1];
+      b.setAttribute('aria-label', c[0]);
+      b.addEventListener('click', function () { setPref('accent', c[0]); });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+
+  function switchRow(label, hint, on, fn) {
+    var r = document.createElement('div');
+    r.className = 'setrow2';
+    var l = document.createElement('span');
+    l.className = 'sl';
+    l.textContent = label;
+    if (hint) {
+      var h = document.createElement('span');
+      h.className = 'hint';
+      h.textContent = hint;
+      l.appendChild(h);
+    }
+    var sw = document.createElement('button');
+    sw.type = 'button';
+    sw.className = 'switch' + (on ? ' on' : '');
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    sw.addEventListener('click', fn);
+    r.appendChild(l);
+    r.appendChild(sw);
+    return r;
+  }
+
+  function setPref(key, value) {
+    state.settings[key] = value;
+    save();
+    applyPrefs();
+    route();
   }
 
   // ---------- wallet ----------
@@ -773,33 +934,98 @@
   function appAccount(body, a) {
     var card = document.createElement('div');
     card.className = 'cardblock';
-    var h = document.createElement('h3'); h.textContent = t('accountTitle');
-    card.appendChild(h);
 
+    var big = document.createElement('div');
+    big.className = 'avatarbig';
+    if (a.avatar) {
+      var im = document.createElement('img');
+      im.src = a.avatar;
+      im.alt = '';
+      big.appendChild(im);
+    } else {
+      big.textContent = (a.name || '?').trim().charAt(0);
+    }
+    card.appendChild(big);
+
+    var pick = document.createElement('label');
+    pick.className = 'filebtn';
+    pick.style.display = 'block';
+    pick.style.margin = '0 auto 14px';
+    pick.style.width = 'fit-content';
+    pick.textContent = t('changePhoto');
+    var file = document.createElement('input');
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      shrink(f, function (dataUrl) {
+        if (!dataUrl) return;
+        a.avatar = dataUrl;
+        if (!save()) return;
+        toast(t('tPhoto'));
+        updateTopbar(a);
+        route();
+      });
+    });
+    pick.appendChild(file);
+    card.appendChild(pick);
+
+    var nameField = document.createElement('label');
+    nameField.className = 'field';
+    var ns = document.createElement('span');
+    ns.textContent = t('displayName');
+    var ni = document.createElement('input');
+    ni.type = 'text';
+    ni.id = 'accName';
+    ni.value = a.name;
+    ni.maxLength = 40;
+    ni.autocomplete = 'off';
+    nameField.appendChild(ns);
+    nameField.appendChild(ni);
+    card.appendChild(nameField);
+
+    var saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'primary';
+    saveBtn.textContent = t('saveName');
+    saveBtn.addEventListener('click', function () {
+      var v = ($('accName').value || '').trim();
+      if (v.length < 2) return;
+      a.name = v;
+      if (!save()) return;
+      toast(t('nameSaved'));
+      updateTopbar(a);
+      route();
+    });
+    card.appendChild(saveBtn);
+    body.appendChild(card);
+
+    var facts = document.createElement('div');
+    facts.className = 'cardblock';
     var dl = document.createElement('dl');
     dl.className = 'facts';
     [
-      [t('aName'), a.name],
       [t('aEmail'), a.email],
       [t('aSince'), fmtDate(a.createdAt)],
       [t('aConfirmed'), a.confirmedAt ? fmtDate(a.confirmedAt) : '—'],
       [t('aBalance'), fmt(a.balance) + (lang() === 'en' ? ' Lazem' : ' لازم')],
       [t('aId'), a.id]
-    ].forEach(function (p) {
-      var dt = document.createElement('dt'); dt.textContent = p[0];
-      var dd = document.createElement('dd'); dd.textContent = p[1];
+    ].forEach(function (p2) {
+      var dt = document.createElement('dt'); dt.textContent = p2[0];
+      var dd = document.createElement('dd'); dd.textContent = p2[1];
       dl.appendChild(dt); dl.appendChild(dd);
     });
-    card.appendChild(dl);
+    facts.appendChild(dl);
 
     if (a.answers.why || a.answers.plan) {
       var ans = document.createElement('div');
       ans.className = 'answers';
       if (a.answers.why) ans.appendChild(qa(t('q1'), a.answers.why));
       if (a.answers.plan) ans.appendChild(qa(t('q2'), a.answers.plan));
-      card.appendChild(ans);
+      facts.appendChild(ans);
     }
-    body.appendChild(card);
+    body.appendChild(facts);
 
     var out = document.createElement('button');
     out.type = 'button';
@@ -844,6 +1070,28 @@
     body.appendChild(del);
   }
 
+  function shrink(file, done) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var size = 160;
+          var c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          var ctx = c.getContext('2d');
+          var s2 = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - s2) / 2, (img.height - s2) / 2, s2, s2, 0, 0, size, size);
+          done(c.toDataURL('image/jpeg', 0.82));
+        } catch (e) { done(null); }
+      };
+      img.onerror = function () { done(null); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { done(null); };
+    reader.readAsDataURL(file);
+  }
+
   function qa(q, a) {
     var box = document.createElement('div');
     box.className = 'qa';
@@ -853,72 +1101,340 @@
     return box;
   }
 
-  // ---------- demo apps ----------
-  function listCard(body, items) {
+  // ---------- mail ----------
+  function inboxData() {
+    return lang() === 'en'
+      ? [
+        { id: 'm1', from: 'Lazem Team', subj: 'Welcome to your inbox', when: 'now', body: 'This inbox lives inside Lazem State. Nothing here leaves your device, and no real email is sent or received. It is a demo with fixed messages so you can see how mail feels inside the state.' },
+        { id: 'm2', from: 'Sara', subj: 'Did you try the wallet?', when: '2h', body: 'I sent myself 50 Lazem from the wallet to test it. Try the transfer screen, it shows the balance change straight away.' },
+        { id: 'm3', from: 'App Store', subj: 'New app: LazemTube', when: 'yesterday', body: 'LazemTube is now in the store. Install it from the App Store and it appears on your home screen. Removing it later only removes the icon.' },
+        { id: 'm4', from: 'Build log', subj: 'Version 0.2 is live', when: '2d', body: 'Settings now covers theme, accent colour, fonts, text size, spacing, language, notifications, sounds and motion.' }
+      ]
+      : [
+        { id: 'm1', from: 'فريق لازم', subj: 'أهلاً بيك في بريدك', when: 'الآن', body: 'البريد ده جوه دولة اللازم. مفيش رسالة بتطلع من جهازك، ومفيش إيميل حقيقي بيتبعت أو بيوصل. ده ديمو برسايل ثابتة عشان تشوف شكل البريد جوه الدولة.' },
+        { id: 'm2', from: 'سارة', subj: 'جربت المحفظة؟', when: 'قبل ساعتين', body: 'حوّلت لنفسي ٥٠ لازم عشان أجرب. جرّب شاشة التحويل، الرصيد بيتغير على طول.' },
+        { id: 'm3', from: 'الأب ستور', subj: 'تطبيق جديد: لازِم تيوب', when: 'أمس', body: 'لازِم تيوب بقى في الأب ستور. ثبته وهتلاقي أيقونته على شاشتك، ولو شلته بيتشال الأيقونة بس.' },
+        { id: 'm4', from: 'سجل البناء', subj: 'النسخة ٠.٢ بقت شغالة', when: 'قبل يومين', body: 'الإعدادات بقت فيها الشكل، لون التمييز، الخطوط، حجم الخط، التباعد، اللغة، الإشعارات، الأصوات، وتقليل الحركة.' }
+      ];
+  }
+
+  function appMail(body, a) {
+    var tab = a.data.mail.tab || 'inbox';
+
+    var tabs = document.createElement('div');
+    tabs.className = 'tabs2';
+    [['inbox', t('inbox')], ['sent', t('sent')], ['compose', t('compose')]].forEach(function (pair) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = tab === pair[0] ? 'on' : '';
+      b.textContent = pair[1];
+      b.addEventListener('click', function () { a.data.mail.tab = pair[0]; route(); });
+      tabs.appendChild(b);
+    });
+    body.appendChild(tabs);
+
+    if (tab === 'compose') return composeMail(body, a);
+
+    var list = document.createElement('div');
+    if (tab === 'inbox') {
+      inboxData().forEach(function (m) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'mailrow' + (a.data.mail.read.indexOf(m.id) > -1 ? ' read' : '');
+        var dot = document.createElement('span'); dot.className = 'dot';
+        var mm = document.createElement('span'); mm.className = 'mm';
+        var f = document.createElement('span'); f.className = 'from'; f.textContent = m.from;
+        var sj = document.createElement('span'); sj.className = 'subj'; sj.textContent = m.subj;
+        mm.appendChild(f); mm.appendChild(sj);
+        var w = document.createElement('span'); w.className = 'when'; w.textContent = m.when;
+        row.appendChild(dot); row.appendChild(mm); row.appendChild(w);
+        row.addEventListener('click', function () {
+          if (a.data.mail.read.indexOf(m.id) < 0) a.data.mail.read.push(m.id);
+          save();
+          openMail(body, a, m);
+        });
+        list.appendChild(row);
+      });
+    } else {
+      if (!a.data.mail.sent.length) {
+        var e = document.createElement('p');
+        e.className = 'empty';
+        e.textContent = t('sentEmpty');
+        list.appendChild(e);
+      }
+      a.data.mail.sent.slice().reverse().forEach(function (m) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'mailrow read';
+        var mm = document.createElement('span'); mm.className = 'mm';
+        var f = document.createElement('span'); f.className = 'from'; f.textContent = t('toLabel') + ': ' + m.to;
+        var sj = document.createElement('span'); sj.className = 'subj'; sj.textContent = m.subj || '—';
+        mm.appendChild(f); mm.appendChild(sj);
+        var w = document.createElement('span'); w.className = 'when'; w.textContent = m.when;
+        row.appendChild(mm); row.appendChild(w);
+        row.addEventListener('click', function () { openMail(body, a, m); });
+        list.appendChild(row);
+      });
+    }
+    body.appendChild(list);
+  }
+
+  function openMail(body, a, m) {
+    body.textContent = '';
+    var back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'back';
+    back.textContent = '→ ' + t('inbox');
+    back.addEventListener('click', function () { route(); });
+    body.appendChild(back);
+    var box = document.createElement('div');
+    box.className = 'msgbody';
+    var h = document.createElement('h3'); h.textContent = m.subj || '—';
+    var meta = document.createElement('div'); meta.className = 'meta';
+    meta.textContent = (m.from || t('toLabel') + ': ' + m.to) + ' · ' + (m.when || '');
+    var p = document.createElement('p'); p.textContent = m.body || '';
+    box.appendChild(h); box.appendChild(meta); box.appendChild(p);
+    body.appendChild(box);
+  }
+
+  function composeMail(body, a) {
+    var form = document.createElement('form');
+    form.className = 'cardblock';
+    form.appendChild(field('mcTo', t('toLabel'), 'email', 'friend@example.com', true));
+    form.appendChild(field('mcSubj', t('subjLabel'), 'text', '', false));
+    var l = document.createElement('label');
+    l.className = 'field';
+    var sp = document.createElement('span'); sp.textContent = t('bodyLabel');
+    var ta = document.createElement('textarea'); ta.id = 'mcBody'; ta.rows = 4;
+    l.appendChild(sp); l.appendChild(ta);
+    form.appendChild(l);
+    var send = document.createElement('button');
+    send.type = 'submit'; send.className = 'primary'; send.textContent = t('sendBtn');
+    form.appendChild(send);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var to = ($('mcTo').value || '').trim();
+      var subj = ($('mcSubj').value || '').trim();
+      var text = ($('mcBody').value || '').trim();
+      if (!to || !text) return;
+      a.data.mail.sent.push({ to: to, subj: subj, body: text, when: fmtDate(Date.now()) });
+      a.data.mail.tab = 'sent';
+      save();
+      toast(t('tSent'));
+      beep();
+      route();
+    });
+    body.appendChild(form);
+    var note = document.createElement('p');
+    note.className = 'fine';
+    note.textContent = lang() === 'en' ? 'Demo only: the message is saved in your sent list, nothing is emailed.' : 'ديمو: الرسالة بتتحفظ في المرسل، مفيش إيميل بيتبعت.';
+    body.appendChild(note);
+  }
+
+  // ---------- news ----------
+  function newsData() {
+    return lang() === 'en'
+      ? [
+        { id: 'n1', title: 'The state opens its doors', tag: 'Lazem Daily', body: 'One account, one home screen, one store. Everything you install comes from the App Store, and the store itself is never removed. The idea is simple: your phone should feel like a place, not a list of tabs.' },
+        { id: 'n2', title: 'Why a phone inside a phone', tag: 'Notes', body: 'The store is the only door. That means the home screen only ever shows what you chose, and removing an app never touches your account or your money.' },
+        { id: 'n3', title: 'Lazem points: what they are', tag: 'Explainer', body: 'Lazem is a closed demo currency inside the state. You start with 500, you can send it to another account on the same device, and you can spend it in the market. It never converts to real money and cannot be cashed out.' },
+        { id: 'n4', title: 'Settings that actually change things', tag: 'Product', body: 'Theme, accent colour, font, text size, line spacing, weight, language, notifications, sounds and motion. Every one of them is saved on the device and applied the moment you tap it.' },
+        { id: 'n5', title: 'Two real apps in the store', tag: 'Store', body: 'Lazem AI and Lazem-blox are live sites. Installing them puts their icon next to the others, and opening them takes you to the real thing in a new tab.' }
+      ]
+      : [
+        { id: 'n1', title: 'الدولة بتفتح أبوابها', tag: 'لازم ديلي', body: 'حساب واحد، شاشة رئيسية واحدة، وأب ستور واحد. كل حاجة بتنزّلها بتيجي من الأب ستور، والأب ستور نفسه مش بيتشال. الفكرة بسيطة: تليفونك يبقى مكان، مش لستة تابات.' },
+        { id: 'n2', title: 'ليه تليفون جوّه تليفون', tag: 'ملاحظات', body: 'الأب ستور هو الباب الوحيد. يعني الشاشة الرئيسية بتبان فيها بس اللي انت اخترته، وإزالة تطبيق مش بتلمس حسابك ولا فلوسك.' },
+        { id: 'n3', title: 'نقط لازم: إيه هي', tag: 'شرح', body: 'لازم عملة ديمو مقفولة جوه الدولة. بتبدأ بـ ٥٠٠، وتقدر تحوّل منها لحساب تاني على نفس الجهاز، وتصرفها في السوق. مش بتتحول لفلوس حقيقية ومفيش سحب.' },
+        { id: 'n4', title: 'إعدادات بتغيّر حاجة فعلاً', tag: 'المنتج', body: 'الشكل، لون التمييز، الخط، حجم الخط، تباعد السطور، سُمك الخط، اللغة، الإشعارات، الأصوات، وتقليل الحركة. كل واحدة بتتحفظ على الجهاز وبتتطبق على طول.' },
+        { id: 'n5', title: 'تطبيقين حقيقيين في الأب ستور', tag: 'الأب ستور', body: 'لازِم AI و Lazem-blox مواقع شغالة. تثبيتهم بيحط أيقونتهم جنب الباقي، وفتحهم بيوديك للحاجة الحقيقية في تاب جديد.' }
+      ];
+  }
+
+  function appNews(body, a) {
     var ul = document.createElement('ul');
     ul.className = 'list';
-    items.forEach(function (it) {
+    newsData().forEach(function (n) {
       var li = document.createElement('li');
-      var a1 = document.createElement('span'); a1.className = 't1'; a1.textContent = it[0];
-      var a2 = document.createElement('span'); a2.className = 't2'; a2.textContent = it[1];
-      li.appendChild(a1); li.appendChild(a2);
-      if (it[2]) { var a3 = document.createElement('span'); a3.className = 't3'; a3.textContent = it[2]; li.appendChild(a3); }
+      li.style.cursor = 'pointer';
+      var t1 = document.createElement('span'); t1.className = 't1'; t1.textContent = n.title;
+      var t2 = document.createElement('span'); t2.className = 't2'; t2.textContent = n.tag;
+      li.appendChild(t1); li.appendChild(t2);
+      li.addEventListener('click', function () {
+        body.textContent = '';
+        var back = document.createElement('button');
+        back.type = 'button'; back.className = 'back'; back.textContent = '→ ' + t('news');
+        back.addEventListener('click', function () { route(); });
+        body.appendChild(back);
+        var box = document.createElement('div');
+        box.className = 'msgbody';
+        var h = document.createElement('h3'); h.textContent = n.title;
+        var meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = n.tag;
+        var p = document.createElement('p'); p.textContent = n.body;
+        box.appendChild(h); box.appendChild(meta); box.appendChild(p);
+        body.appendChild(box);
+        if (a.data.news.read.indexOf(n.id) < 0) { a.data.news.read.push(n.id); save(); }
+      });
       ul.appendChild(li);
     });
     body.appendChild(ul);
   }
 
-  function demoTag(body) {
-    var p = document.createElement('p');
-    p.className = 'fine';
-    p.style.marginBottom = '10px';
-    p.textContent = lang() === 'en' ? 'Demo content. Nothing here is real.' : 'محتوى ديمو. مفيش حاجة هنا حقيقية.';
-    body.appendChild(p);
+  // ---------- tube ----------
+  function tubeData() {
+    return lang() === 'en'
+      ? [
+        { id: 'v1', title: 'How Lazem State works', len: '4:12', body: 'A walkthrough of the home screen, the store and the three apps that never leave the dock.' },
+        { id: 'v2', title: 'Installing your first app', len: '2:30', body: 'Open the store, press install, watch the icon appear. Remove it and the account keeps everything.' },
+        { id: 'v3', title: 'Wallet tour', len: '1:45', body: 'Balance, transfers between accounts on this device, and the history list.' },
+        { id: 'v4', title: 'Making your own theme', len: '3:05', body: 'Accent colour, font and text size together, and how the choice is saved.' }
+      ]
+      : [
+        { id: 'v1', title: 'إزاي دولة اللازم شغالة', len: '٤:١٢', body: 'جولة في الشاشة الرئيسية، والأب ستور، والتلاتة اللي مش بيتشالوا من الدوك.' },
+        { id: 'v2', title: 'نزّل أول تطبيق', len: '٢:٣٠', body: 'افتح الأب ستور، اضغط تثبيت، وشوف الأيقونة بتظهر. شيله وحسابك بيفضل زي ما هو.' },
+        { id: 'v3', title: 'جولة في المحفظة', len: '١:٤٥', body: 'الرصيد، التحويل بين الحسابات على الجهاز، وسجل الحركات.' },
+        { id: 'v4', title: 'اعمل ثيمك', len: '٣:٠٥', body: 'لون التمييز والخط وحجم الخط مع بعض، وإزاي الاختيار بيتحفظ.' }
+      ];
   }
 
-  function appMail(body) {
-    demoTag(body);
-    listCard(body, lang() === 'en'
-      ? [['Lazem Team', 'Welcome to your inbox inside Lazem.', 'now'], ['Sara', 'Did you try the wallet yet?', '2h'], ['Build log', 'Version 0.1 of the state is live.', 'yesterday']]
-      : [['فريق لازم', 'أهلاً بيك في بريدك جوه لازم.', 'الآن'], ['سارة', 'جربت المحفظة؟', 'قبل ساعتين'], ['سجل البناء', 'أول نسخة من الدولة بقت شغالة.', 'أمس']]);
-  }
-
-  function appNews(body) {
-    demoTag(body);
-    listCard(body, lang() === 'en'
-      ? [['The state opens its doors', 'Accounts, a store and a wallet in one place.', 'Lazem Daily'], ['Why a phone inside a phone', 'Everything you need comes from the App Store.', 'Notes'], ['Lazem currency: what it is', 'Demo numbers only, no real money.', 'Explainer']]
-      : [['الدولة بتفتح أبوابها', 'حساب، وأب ستور، ومحفظة في مكان واحد.', 'لازم ديلي'], ['ليه تليفون جوّه تليفون', 'كل حاجة محتاجها بتيجي من الأب ستور.', 'ملاحظات'], ['عملة لازم: إيه هي', 'أرقام ديمو بس، مفيش فلوس حقيقية.', 'شرح']]);
-  }
-
-  function appTube(body) {
-    demoTag(body);
-    var items = lang() === 'en'
-      ? [['How Lazem State works', '4:12 · demo'], ['Installing your first app', '2:30 · demo'], ['Wallet tour', '1:45 · demo']]
-      : [['إزاي دولة اللازم شغالة', '٤:١٢ · ديمو'], ['نزّل أول تطبيق', '٢:٣٠ · ديمو'], ['جولة في المحفظة', '١:٤٥ · ديمو']];
-    items.forEach(function (it) {
-      var card = document.createElement('div');
+  function appTube(body, a) {
+    var grid = document.createElement('div');
+    grid.style.display = 'grid';
+    grid.style.gap = '10px';
+    grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(220px, 1fr))';
+    tubeData().forEach(function (v) {
+      var card = document.createElement('button');
+      card.type = 'button';
       card.className = 'tilecard';
+      card.style.textAlign = 'start';
+      card.style.cursor = 'pointer';
       var th = document.createElement('span'); th.className = 'thumb'; th.innerHTML = ICONS.play;
       var tx = document.createElement('span'); tx.className = 'tx';
-      var t1 = document.createElement('span'); t1.className = 't1'; t1.textContent = it[0];
-      var t2 = document.createElement('span'); t2.className = 't2'; t2.textContent = it[1];
+      var t1 = document.createElement('span'); t1.className = 't1'; t1.textContent = v.title;
+      var t2 = document.createElement('span'); t2.className = 't2'; t2.textContent = v.len + ' · ' + t('demo');
       tx.appendChild(t1); tx.appendChild(t2);
       card.appendChild(th); card.appendChild(tx);
-      body.appendChild(card);
+      card.addEventListener('click', function () {
+        body.textContent = '';
+        var back = document.createElement('button');
+        back.type = 'button'; back.className = 'back'; back.textContent = '→ ' + t('tube');
+        back.addEventListener('click', function () { route(); });
+        body.appendChild(back);
+        var player = document.createElement('div');
+        player.className = 'cardblock';
+        player.style.textAlign = 'center';
+        player.innerHTML = '<div style="display:grid;place-items:center;height:150px;border-radius:14px;background:var(--icon-bg);color:var(--accent);margin-bottom:12px">' + ICONS.play + '</div>';
+        var h = document.createElement('h3'); h.textContent = v.title;
+        var meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = v.len + ' · ' + t('demo');
+        var p = document.createElement('p'); p.textContent = v.body;
+        player.appendChild(h); player.appendChild(meta); player.appendChild(p);
+        body.appendChild(player);
+      });
+      grid.appendChild(card);
     });
+    body.appendChild(grid);
   }
 
-  function appMarket(body) {
-    demoTag(body);
-    listCard(body, lang() === 'en'
-      ? [['A .here domain', 'Your own address inside the state.', '120 Lazem'], ['Site publishing', 'Upload a folder and get a link.', '80 Lazem'], ['Profile theme', 'A colour set for your phone.', '40 Lazem']]
-      : [['دومين .here', 'عنوانك الخاص جوه الدولة.', '١٢٠ لازم'], ['نشر موقع', 'ارفع فولدر وخد لينك.', '٨٠ لازم'], ['ثيم للبروفايل', 'ألوان لتليفونك.', '٤٠ لازم']]);
+  // ---------- market ----------
+  function marketData() {
+    return lang() === 'en'
+      ? [
+        { id: 'p1', name: 'A .here domain', desc: 'Your own address inside the state', price: 120, icon: 'globe' },
+        { id: 'p2', name: 'Site publishing', desc: 'Upload a folder and get a link', price: 80, icon: 'upload' },
+        { id: 'p3', name: 'Profile theme', desc: 'A colour set for your avatar', price: 40, icon: 'user' },
+        { id: 'p4', name: 'LazemTube boost', desc: 'Pin one video on your profile', price: 60, icon: 'play' },
+        { id: 'p5', name: 'Extra storage', desc: 'More room for your demo sites', price: 150, icon: 'bag' },
+        { id: 'p6', name: 'Custom badge', desc: 'A small badge next to your name', price: 30, icon: 'spark' }
+      ]
+      : [
+        { id: 'p1', name: 'دومين .here', desc: 'عنوانك الخاص جوه الدولة', price: 120, icon: 'globe' },
+        { id: 'p2', name: 'نشر موقع', desc: 'ارفع فولدر وخد لينك', price: 80, icon: 'upload' },
+        { id: 'p3', name: 'ثيم للبروفايل', desc: 'ألوان لصورتك واسمك', price: 40, icon: 'user' },
+        { id: 'p4', name: 'ترويج على لازِم تيوب', desc: 'فيديو واحد يثبت على بروفايلك', price: 60, icon: 'play' },
+        { id: 'p5', name: 'مساحة زيادة', desc: 'مكان أكتر لمواقعك التجريبية', price: 150, icon: 'bag' },
+        { id: 'p6', name: 'شارة خاصة', desc: 'شارة صغيرة جنب اسمك', price: 30, icon: 'spark' }
+      ];
+  }
+
+  function appMarket(body, a) {
+    var head = document.createElement('div');
+    head.className = 'cardblock';
+    var h = document.createElement('h3');
+    h.textContent = t('balance') + ': ' + fmt(a.balance) + (lang() === 'en' ? ' Lazem' : ' لازم');
+    head.appendChild(h);
     var note = document.createElement('p');
     note.className = 'fine';
-    note.textContent = lang() === 'en' ? 'Buying is not built yet. Prices are demo numbers.' : 'الشراء لسه مش مبني. الأسعار أرقام ديمو.';
-    body.appendChild(note);
+    note.textContent = lang() === 'en'
+      ? 'Demo points. Nothing here converts to real money or can be cashed out.'
+      : 'نقط ديمو. مفيش حاجة هنا بتتحول لفلوس حقيقية ومفيش سحب.';
+    head.appendChild(note);
+    body.appendChild(head);
+
+    var list = document.createElement('div');
+    list.className = 'cardblock';
+    marketData().forEach(function (it) {
+      var row = document.createElement('div');
+      row.className = 'item';
+      var tile = document.createElement('span');
+      tile.className = 'tile';
+      tile.innerHTML = ICONS[it.icon] || ICONS.bag;
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      var nm2 = document.createElement('span'); nm2.className = 'nm'; nm2.textContent = it.name;
+      var pr = document.createElement('span'); pr.className = 'price'; pr.textContent = fmt(it.price) + (lang() === 'en' ? ' Lazem' : ' لازم');
+      var ds = document.createElement('span'); ds.className = 'ds'; ds.textContent = it.desc;
+      meta.appendChild(nm2); meta.appendChild(ds); meta.appendChild(pr);
+
+      var act = document.createElement('span');
+      act.className = 'act';
+      if (a.data.market.owned.indexOf(it.id) > -1) {
+        var own = document.createElement('button');
+        own.type = 'button'; own.className = 'pill done'; own.disabled = true; own.textContent = t('owned');
+        act.appendChild(own);
+      } else {
+        var buy = document.createElement('button');
+        buy.type = 'button'; buy.className = 'pill'; buy.textContent = t('buy');
+        buy.addEventListener('click', function () { buyItem(a, it); });
+        act.appendChild(buy);
+      }
+      row.appendChild(tile); row.appendChild(meta); row.appendChild(act);
+      list.appendChild(row);
+    });
+    body.appendChild(list);
+
+    if (a.data.market.owned.length) {
+      var mine = document.createElement('div');
+      mine.className = 'cardblock';
+      var h3 = document.createElement('h3');
+      h3.textContent = t('itemsOwned');
+      mine.appendChild(h3);
+      var ul = document.createElement('ul');
+      ul.className = 'setlist';
+      a.data.market.owned.forEach(function (id) {
+        var it = marketData().filter(function (x) { return x.id === id; })[0];
+        if (!it) return;
+        var li = document.createElement('li');
+        var s1 = document.createElement('span'); s1.textContent = it.name;
+        var s2 = document.createElement('span'); s2.className = 'hint'; s2.textContent = fmt(it.price);
+        li.appendChild(s1); li.appendChild(s2);
+        ul.appendChild(li);
+      });
+      mine.appendChild(ul);
+      body.appendChild(mine);
+    }
   }
 
+  function buyItem(a, it) {
+    if (a.balance < it.price) { toast(t('notEnough')); return; }
+    a.balance -= it.price;
+    a.data.market.owned.push(it.id);
+    a.ledger.push({ id: uid(), ts: Date.now(), dir: 'out', amount: it.price, note: 'buy:' + it.name, peer: { name: '', email: '' }, balanceAfter: a.balance });
+    if (!save()) return;
+    toast(t('tBought', { n: it.name }));
+    beep();
+    route();
+  }
+
+  // ---------- domains ----------
   function appDomains(body) {
     var card = document.createElement('div');
     card.className = 'cardblock';
@@ -931,7 +1447,8 @@
     var out = document.createElement('ul');
     out.className = 'list';
     card.appendChild(out);
-    btn.addEventListener('click', function () {
+
+    function check() {
       out.textContent = '';
       var name = (inp.value || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
       if (!name) return;
@@ -948,28 +1465,71 @@
       n.className = 'fine';
       n.textContent = t('domainDemo');
       out.appendChild(n);
-    });
+    }
+    btn.addEventListener('click', check);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
     body.appendChild(card);
   }
 
-  function appPublish(body) {
-    var steps = lang() === 'en'
-      ? ['Open your site folder', 'Pick the domain', 'Press publish', 'You get a link that opens anywhere']
-      : ['افتح فولدر موقعك', 'اختار الدومين', 'اضغط نشر', 'هتاخد لينك يفتح من أي مكان'];
-    var ul = document.createElement('ul');
-    ul.className = 'plain';
-    steps.forEach(function (s) {
-      var li = document.createElement('li');
-      li.textContent = s;
-      ul.appendChild(li);
+  // ---------- publish ----------
+  function appPublish(body, a) {
+    var card = document.createElement('div');
+    card.className = 'cardblock';
+    var l = document.createElement('label');
+    l.className = 'field';
+    var sp = document.createElement('span'); sp.textContent = t('siteLabel');
+    var inp = document.createElement('input');
+    inp.type = 'text'; inp.id = 'pubName'; inp.dir = 'ltr'; inp.autocomplete = 'off'; inp.placeholder = 'mysite';
+    l.appendChild(sp); l.appendChild(inp);
+    card.appendChild(l);
+
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'primary'; btn.textContent = t('publishBtn');
+    card.appendChild(btn);
+
+    var hint = document.createElement('p');
+    hint.className = 'fine';
+    hint.textContent = t('publishHint');
+    card.appendChild(hint);
+
+    var result = document.createElement('div');
+    card.appendChild(result);
+
+    btn.addEventListener('click', function () {
+      var name = (inp.value || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (!name) return;
+      var link = name + '.here';
+      a.data.sites.push({ name: name, link: link, at: Date.now() });
+      save();
+      result.textContent = '';
+      var p = document.createElement('p');
+      p.className = 'fine';
+      p.textContent = t('publishedTo');
+      var box = document.createElement('div');
+      box.className = 'linkbox';
+      box.textContent = 'https://' + link + '/';
+      result.appendChild(p);
+      result.appendChild(box);
+      toast(t('tPublished'));
+      beep();
     });
-    body.appendChild(ul);
-    var p = document.createElement('p');
-    p.className = 'fine';
-    p.textContent = t('pubNote');
-    body.appendChild(p);
+
+    if (a.data.sites.length) {
+      var list = document.createElement('ul');
+      list.className = 'setlist';
+      a.data.sites.slice().reverse().forEach(function (s2) {
+        var li = document.createElement('li');
+        var n1 = document.createElement('span'); n1.textContent = s2.link; n1.dir = 'ltr';
+        var n2 = document.createElement('span'); n2.className = 'hint'; n2.textContent = fmtDate(s2.at);
+        li.appendChild(n1); li.appendChild(n2);
+        list.appendChild(li);
+      });
+      card.appendChild(list);
+    }
+    body.appendChild(card);
   }
 
+  // ---------- search ----------
   function appSearch(body, a) {
     var card = document.createElement('div');
     card.className = 'cardblock';
@@ -978,7 +1538,7 @@
     card.appendChild(inp);
     var hint = document.createElement('p');
     hint.className = 'fine';
-    hint.textContent = t('searchHint');
+    hint.textContent = t('searchAll');
     card.appendChild(hint);
     var out = document.createElement('ul');
     out.className = 'list';
@@ -988,32 +1548,165 @@
     function run() {
       out.textContent = '';
       var q = (inp.value || '').trim().toLowerCase();
-      var hits = APPS.filter(function (x) {
-        return q && (nm(x.id).toLowerCase().indexOf(q) > -1 || x.id.indexOf(q) > -1);
+      if (!q) return;
+      var hits = [];
+      APPS.forEach(function (x) {
+        if (nm(x.id).toLowerCase().indexOf(q) > -1) hits.push({ kind: 'app', id: x.id, title: nm(x.id), sub: x.built ? t('install') : t('soon') });
       });
-      if (q && !hits.length) {
-        var li = document.createElement('li');
-        li.className = 'empty';
-        li.textContent = t('searchNone');
-        out.appendChild(li);
+      inboxData().forEach(function (m) {
+        if ((m.subj + ' ' + m.from + ' ' + m.body).toLowerCase().indexOf(q) > -1) hits.push({ kind: 'mail', id: m.id, title: m.subj, sub: m.from });
+      });
+      newsData().forEach(function (n) {
+        if ((n.title + ' ' + n.body).toLowerCase().indexOf(q) > -1) hits.push({ kind: 'news', id: n.id, title: n.title, sub: n.tag });
+      });
+      tubeData().forEach(function (v) {
+        if ((v.title + ' ' + v.body).toLowerCase().indexOf(q) > -1) hits.push({ kind: 'tube', id: v.id, title: v.title, sub: v.len });
+      });
+      marketData().forEach(function (it) {
+        if ((it.name + ' ' + it.desc).toLowerCase().indexOf(q) > -1) hits.push({ kind: 'market', id: it.id, title: it.name, sub: fmt(it.price) });
+      });
+
+      if (!hits.length) {
+        var e = document.createElement('li');
+        e.className = 'empty';
+        e.textContent = t('searchNone');
+        out.appendChild(e);
         return;
       }
-      hits.forEach(function (x) {
+      hits.forEach(function (h) {
         var li = document.createElement('li');
-        var t1 = document.createElement('span'); t1.className = 't1'; t1.textContent = nm(x.id);
-        var t2 = document.createElement('span'); t2.className = 't2';
-        t2.textContent = x.built ? (a.installed.indexOf(x.id) > -1 ? t('installed') : t('install')) : t('soon');
-        li.appendChild(t1); li.appendChild(t2);
         li.style.cursor = 'pointer';
+        var t1 = document.createElement('span'); t1.className = 't1'; t1.textContent = h.title;
+        var t2 = document.createElement('span'); t2.className = 't2'; t2.textContent = h.sub;
+        li.appendChild(t1); li.appendChild(t2);
         li.addEventListener('click', function () {
-          if (!x.built) return;
-          if (a.installed.indexOf(x.id) > -1) go('/app/' + x.id);
-          else go('/app/appstore');
+          if (h.kind === 'app') {
+            if (a.installed.indexOf(h.id) > -1) go('/app/' + h.id);
+            else go('/app/appstore');
+          } else if (h.kind === 'mail') go('/app/mail');
+          else if (h.kind === 'news') go('/app/news');
+          else if (h.kind === 'tube') go('/app/tube');
+          else go('/app/market');
         });
         out.appendChild(li);
       });
     }
     inp.addEventListener('input', run);
+  }
+
+  // ---------- لازِم AI (shell entry, shared balance) ----------
+  function balanceCard(a, label) {
+    var card = document.createElement('div');
+    card.className = 'cardblock';
+    var l = document.createElement('span');
+    l.className = 'blabel';
+    l.textContent = label;
+    var amt = document.createElement('div');
+    amt.className = 'bamount';
+    amt.textContent = fmt(a.balance);
+    var cur = document.createElement('span');
+    cur.className = 'bcur';
+    cur.textContent = lang() === 'en' ? ' Lazem' : ' لازم';
+    var note = document.createElement('p');
+    note.className = 'fine';
+    note.textContent = t('sharedNote');
+    card.appendChild(l);
+    var row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.alignItems = 'baseline';
+    row.style.gap = '6px';
+    row.appendChild(amt);
+    row.appendChild(cur);
+    card.appendChild(row);
+    card.appendChild(note);
+    return card;
+  }
+
+  function appAI(body, a) {
+    body.appendChild(balanceCard(a, t('aiBal')));
+
+    var card = document.createElement('div');
+    card.className = 'cardblock';
+    var h = document.createElement('h3');
+    h.textContent = t('aiLevel') + ': ' + a.data.ai.level + ' / 5';
+    card.appendChild(h);
+
+    var bar = document.createElement('div');
+    bar.style.height = '8px';
+    bar.style.borderRadius = '999px';
+    bar.style.background = 'var(--card-hi)';
+    bar.style.overflow = 'hidden';
+    bar.style.marginBottom = '12px';
+    var fill = document.createElement('div');
+    fill.style.height = '100%';
+    fill.style.width = (a.data.ai.level / 5 * 100) + '%';
+    fill.style.background = 'var(--accent)';
+    bar.appendChild(fill);
+    card.appendChild(bar);
+
+    if (a.data.ai.level >= 5) {
+      var maxed = document.createElement('p');
+      maxed.className = 'fine';
+      maxed.textContent = t('aiMax');
+      card.appendChild(maxed);
+    } else {
+      var cost = a.data.ai.level * 50;
+      var up = document.createElement('button');
+      up.type = 'button';
+      up.className = 'primary';
+      up.textContent = t('aiUpgrade') + ' · ' + fmt(cost) + (lang() === 'en' ? ' Lazem' : ' لازم');
+      up.addEventListener('click', function () {
+        if (a.balance < cost) { toast(t('notEnough')); return; }
+        a.balance -= cost;
+        a.data.ai.level += 1;
+        a.ledger.push({ id: uid(), ts: Date.now(), dir: 'out', amount: cost, note: 'ai-upgrade', peer: { name: '', email: '' }, balanceAfter: a.balance });
+        if (!save()) return;
+        toast(t('tUpgraded', { n: a.data.ai.level }));
+        beep();
+        route();
+      });
+      card.appendChild(up);
+      var note = document.createElement('p');
+      note.className = 'fine';
+      note.textContent = t('aiNote');
+      card.appendChild(note);
+    }
+    body.appendChild(card);
+
+    var open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'pill';
+    open.style.width = '100%';
+    open.textContent = t('aiOpen');
+    open.addEventListener('click', function () {
+      var url = null;
+      APPS.forEach(function (x) { if (x.id === 'lazemai') url = x.url; });
+      if (url) window.open(url, '_blank', 'noopener');
+    });
+    body.appendChild(open);
+  }
+
+  // ---------- Lazem-blox (shell entry, shared balance) ----------
+  function appBlox(body, a) {
+    body.appendChild(balanceCard(a, t('bloxBal')));
+    var card = document.createElement('div');
+    card.className = 'cardblock';
+    var note = document.createElement('p');
+    note.className = 'fine';
+    note.textContent = t('bloxNote');
+    card.appendChild(note);
+    var open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'pill';
+    open.style.width = '100%';
+    open.textContent = t('bloxOpen');
+    open.addEventListener('click', function () {
+      var url = null;
+      APPS.forEach(function (x) { if (x.id === 'blox') url = x.url; });
+      if (url) window.open(url, '_blank', 'noopener');
+    });
+    card.appendChild(open);
+    body.appendChild(card);
   }
 
   // ---------- events ----------
@@ -1039,6 +1732,12 @@
   $('cfBtn').addEventListener('click', doConfirm);
   $('cfBack').addEventListener('click', function () { state.pending = null; save(); go('/auth'); });
   $('cfInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') doConfirm(); });
+  $('avatarBtn').addEventListener('click', function () { go('/app/account'); });
+  $('topBal').addEventListener('click', function () {
+    var a = me();
+    if (a && a.installed.indexOf('wallet') > -1) go('/app/wallet');
+    else go('/app/appstore');
+  });
   $('askSend').addEventListener('click', askSend);
   $('askSkip').addEventListener('click', askSkip);
   window.addEventListener('hashchange', route);
