@@ -492,6 +492,21 @@
     $('topBal').textContent = fmt(a.balance) + (lang() === 'en' ? ' Lazem' : ' لازم');
   }
 
+  // pick a column count that fills a wide screen without stranding one icon
+  function fitGrid(grid, count) {
+    grid.style.gridTemplateColumns = '';
+    if (window.innerWidth < 1000 || !count) return;
+    var w = grid.clientWidth || (window.innerWidth - 88);
+    var max = Math.max(4, Math.min(8, Math.floor(w / 128)));
+    var cols = max, c, r, best = 0;
+    for (c = max; c >= 4; c--) { if (count % c === 0) { best = c; break; } }
+    if (!best) {
+      for (c = max; c >= 4; c--) { r = count % c; if (r >= 3 || (count < c && count >= 3)) { best = c; break; } }
+    }
+    if (best) cols = best;
+    grid.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+  }
+
   function renderHome(screen, a) {
     var top = document.createElement('div');
     top.className = 'storehead';
@@ -527,6 +542,7 @@
     grid.className = 'homegrid';
     a.installed.forEach(function (id) { grid.appendChild(appButton(id)); });
     screen.appendChild(grid);
+    fitGrid(grid, a.installed.length);
   }
 
   // ---------- app store ----------
@@ -1231,22 +1247,27 @@
     body.appendChild(note);
   }
 
-  // ---------- news ----------
+  // ---------- news: announcements about the state itself ----------
+  // Add a new entry at the TOP of each list (newest first). Dates are plain text.
   function newsData() {
     return lang() === 'en'
       ? [
-        { id: 'n1', title: 'The state opens its doors', tag: 'Lazem Daily', body: 'One account, one home screen, one store. Everything you install comes from the App Store, and the store itself is never removed. The idea is simple: your phone should feel like a place, not a list of tabs.' },
-        { id: 'n2', title: 'Why a phone inside a phone', tag: 'Notes', body: 'The store is the only door. That means the home screen only ever shows what you chose, and removing an app never touches your account or your money.' },
-        { id: 'n3', title: 'Lazem points: what they are', tag: 'Explainer', body: 'Lazem is a closed demo currency inside the state. You start with 500, you can send it to another account on the same device, and you can spend it in the market. It never converts to real money and cannot be cashed out.' },
-        { id: 'n4', title: 'Settings that actually change things', tag: 'Product', body: 'Theme, accent colour, font, text size, line spacing, weight, language, notifications, sounds and motion. Every one of them is saved on the device and applied the moment you tap it.' },
-        { id: 'n5', title: 'Two real apps in the store', tag: 'Store', body: 'Lazem AI and Lazem-blox are live sites. Installing them puts their icon next to the others, and opening them takes you to the real thing in a new tab.' }
+        { id: 'a7', date: '17 Dec 2026', title: 'One balance across every app', tag: 'Economy', body: 'The market, the wallet, the upgrade screen in Lazem AI and Lazem-blox now read and write the same Lazem balance. Buy something in the market and the number in the top bar drops everywhere at once. It is still demo points: nothing converts to real money and there is no cash-out.' },
+        { id: 'a6', date: '17 Dec 2026', title: 'Settings became a real app', tag: 'Settings', body: 'Theme, wallpaper, accent colour, font, text size, line spacing, weight, language, notifications, sounds and reduce motion. Every choice is saved on the device and applied the moment you tap it, so it is still there after a reload.' },
+        { id: 'a5', date: '17 Dec 2026', title: 'The apps actually work now', tag: 'Apps', body: 'Mail opens messages and saves what you write to Sent. LazemTube opens a video page. The market takes Lazem off your balance and remembers what you own. Domains checks if a name is taken. Publish gives you a demo link. Search looks through all of it.' },
+        { id: 'a4', date: '17 Dec 2026', title: 'The screen went full size', tag: 'Shell', body: 'The phone frame around the screen is gone. Lazem now fills the window, on a phone and on a desktop, and the dock stays where you expect it.' },
+        { id: 'a3', date: '17 Dec 2026', title: 'Your account has your face on it', tag: 'Account', body: 'Pick a photo from your device and it shows up on the account screen and in the top bar. You can change your display name, and deleting the account asks you to type the word first.' },
+        { id: 'a2', date: '17 Dec 2026', title: 'The App Store is open', tag: 'Store', body: 'Thirteen entries: your two picks, Lazem AI and Lazem-blox, open the real live sites. The rest install as apps inside the state. Anything not built yet says coming soon and cannot be pressed.' },
+        { id: 'a1', date: '16 Dec 2026', title: 'The state opens its doors', tag: 'First post', body: 'One account, one home screen, one store. Everything you install comes from the App Store, and the store itself is never removed. A phone inside a phone, not a list of tabs.' }
       ]
       : [
-        { id: 'n1', title: 'الدولة بتفتح أبوابها', tag: 'لازم ديلي', body: 'حساب واحد، شاشة رئيسية واحدة، وأب ستور واحد. كل حاجة بتنزّلها بتيجي من الأب ستور، والأب ستور نفسه مش بيتشال. الفكرة بسيطة: تليفونك يبقى مكان، مش لستة تابات.' },
-        { id: 'n2', title: 'ليه تليفون جوّه تليفون', tag: 'ملاحظات', body: 'الأب ستور هو الباب الوحيد. يعني الشاشة الرئيسية بتبان فيها بس اللي انت اخترته، وإزالة تطبيق مش بتلمس حسابك ولا فلوسك.' },
-        { id: 'n3', title: 'نقط لازم: إيه هي', tag: 'شرح', body: 'لازم عملة ديمو مقفولة جوه الدولة. بتبدأ بـ ٥٠٠، وتقدر تحوّل منها لحساب تاني على نفس الجهاز، وتصرفها في السوق. مش بتتحول لفلوس حقيقية ومفيش سحب.' },
-        { id: 'n4', title: 'إعدادات بتغيّر حاجة فعلاً', tag: 'المنتج', body: 'الشكل، لون التمييز، الخط، حجم الخط، تباعد السطور، سُمك الخط، اللغة، الإشعارات، الأصوات، وتقليل الحركة. كل واحدة بتتحفظ على الجهاز وبتتطبق على طول.' },
-        { id: 'n5', title: 'تطبيقين حقيقيين في الأب ستور', tag: 'الأب ستور', body: 'لازِم AI و Lazem-blox مواقع شغالة. تثبيتهم بيحط أيقونتهم جنب الباقي، وفتحهم بيوديك للحاجة الحقيقية في تاب جديد.' }
+        { id: 'a7', date: '١٧ ديسمبر ٢٠٢٦', title: 'رصيد واحد لكل التطبيقات', tag: 'الاقتصاد', body: 'السوق والمحفظة وشاشة «طوّر» في لازِم AI و Lazem-blox بقوا بيقروا ويكتبوا نفس رصيد لازم. تشتري حاجة من السوق، الرقم اللي فوق ينزل في كل التطبيقات على طول. ولسه نقط ديمو: مفيش تحويل لفلوس حقيقية ومفيش سحب.' },
+        { id: 'a6', date: '١٧ ديسمبر ٢٠٢٦', title: 'الإعدادات بقت تطبيق حقيقي', tag: 'الإعدادات', body: 'الشكل، الخلفية، لون التمييز، الخط، حجم الخط، تباعد السطور، سُمك الخط، اللغة، الإشعارات، الأصوات، وتقليل الحركة. كل اختيار بيتحفظ على الجهاز وبيتطبق في نفس اللحظة، وبيعيش بعد ما تعمل ريفريش.' },
+        { id: 'a5', date: '١٧ ديسمبر ٢٠٢٦', title: 'التطبيقات بقت شغالة بجد', tag: 'التطبيقات', body: 'البريد بيفتح الرسايل وبينزّل اللي بتكتبه في المرسل. لازِم تيوب بيفتح صفحة الفيديو. السوق بياخد من رصيدك ويفتكر اللي اشتريته. دومينات بيقولك الاسم محجوز ولا فاضي. نشر موقع بيديك لينك ديمو. البحث بيدوّر في كل ده.' },
+        { id: 'a4', date: '١٧ ديسمبر ٢٠٢٦', title: 'الشاشة بقت كاملة', tag: 'الشل', body: 'شيلنا إطار الموبايل اللي كان حوالين الشاشة. لازم بقى بيملا الشباك، على الموبايل وعلى الديسكتوب، والدوك ثابت في مكانه.' },
+        { id: 'a3', date: '١٧ ديسمبر ٢٠٢٦', title: 'حسابك بصورتك', tag: 'الحساب', body: 'تختار صورة من جهازك، وبتظهر في شاشة الحساب وفي الشريط اللي فوق. وتقدر تغيّر الاسم اللي بيظهر، وحذف الحساب بيطلب منك تكتب الكلمة الأول.' },
+        { id: 'a2', date: '١٧ ديسمبر ٢٠٢٦', title: 'الأب ستور اتفتح', tag: 'الأب ستور', body: 'تلاتاشر تطبيق: اختياراتك، لازِم AI و Lazem-blox، بيفتحوا المواقع الحقيقية الشغالة. الباقي بيتثبت كتطبيقات جوّه الدولة. وأي حاجة لسه مش متعملة بتقول «قريبًا» ومش بتتضغط.' },
+        { id: 'a1', date: '١٦ ديسمبر ٢٠٢٦', title: 'الدولة بتفتح أبوابها', tag: 'أول بوست', body: 'حساب واحد، شاشة رئيسية واحدة، وأب ستور واحد. كل حاجة بتنزّلها بتيجي من الأب ستور، والأب ستور نفسه مش بيتشال. تليفون جوّه تليفون، مش لستة تابات.' }
       ];
   }
 
@@ -1257,7 +1278,7 @@
       var li = document.createElement('li');
       li.style.cursor = 'pointer';
       var t1 = document.createElement('span'); t1.className = 't1'; t1.textContent = n.title;
-      var t2 = document.createElement('span'); t2.className = 't2'; t2.textContent = n.tag;
+      var t2 = document.createElement('span'); t2.className = 't2'; t2.textContent = n.date + ' · ' + n.tag;
       li.appendChild(t1); li.appendChild(t2);
       li.addEventListener('click', function () {
         body.textContent = '';
@@ -1268,7 +1289,7 @@
         var box = document.createElement('div');
         box.className = 'msgbody';
         var h = document.createElement('h3'); h.textContent = n.title;
-        var meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = n.tag;
+        var meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = n.date + ' · ' + n.tag;
         var p = document.createElement('p'); p.textContent = n.body;
         box.appendChild(h); box.appendChild(meta); box.appendChild(p);
         body.appendChild(box);
@@ -1557,7 +1578,7 @@
         if ((m.subj + ' ' + m.from + ' ' + m.body).toLowerCase().indexOf(q) > -1) hits.push({ kind: 'mail', id: m.id, title: m.subj, sub: m.from });
       });
       newsData().forEach(function (n) {
-        if ((n.title + ' ' + n.body).toLowerCase().indexOf(q) > -1) hits.push({ kind: 'news', id: n.id, title: n.title, sub: n.tag });
+        if ((n.title + ' ' + n.body).toLowerCase().indexOf(q) > -1) hits.push({ kind: 'news', id: n.id, title: n.title, sub: n.date + ' · ' + n.tag });
       });
       tubeData().forEach(function (v) {
         if ((v.title + ' ' + v.body).toLowerCase().indexOf(q) > -1) hits.push({ kind: 'tube', id: v.id, title: v.title, sub: v.len });

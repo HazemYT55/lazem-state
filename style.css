@@ -411,12 +411,23 @@ body.appmode .shell { flex: 1 1 auto; min-height: 100%; max-height: 100dvh; }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px 10px;
   padding: 6px 2px 18px;
+  direction: inherit;
 }
 @media (min-width: 700px) {
   .homegrid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 14px; }
 }
 @media (min-width: 1000px) {
-  .homegrid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .topbar, .screen { max-width: 1320px; padding-left: clamp(20px, 3vw, 44px); padding-right: clamp(20px, 3vw, 44px); }
+  .homegrid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 30px 18px; padding: 10px 0 26px; }
+  .appicon { gap: 10px; }
+  .appicon .tile { width: 76px; height: 76px; border-radius: 20px; }
+  .appicon .tile svg { width: 34px; height: 34px; }
+  .appicon .label { font-size: 0.8rem; max-width: 104px; }
+}
+@media (min-width: 1200px) {
+  .appicon .tile { width: 84px; height: 84px; border-radius: 22px; }
+  .appicon .tile svg { width: 38px; height: 38px; }
+  .appicon .label { font-size: 0.84rem; }
 }
 
 .appicon {
@@ -483,6 +494,19 @@ body.appmode .shell { flex: 1 1 auto; min-height: 100%; max-height: 100dvh; }
 }
 @media (min-width: 700px) {
   .dock { justify-content: center; gap: 40px; }
+}
+@media (min-width: 1000px) {
+  .dock {
+    width: -moz-fit-content;
+    width: fit-content;
+    align-self: center;
+    margin: 0 auto 20px;
+    gap: 36px;
+    padding: 10px 30px;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+  }
+  .dock .appicon .tile { width: 54px; height: 54px; border-radius: 16px; }
 }
 
 .dock .appicon .tile { width: 48px; height: 48px; border-radius: 14px; }
