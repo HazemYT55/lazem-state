@@ -47,7 +47,7 @@ window.LAZEM_I18N = {
     slots: 'على الجهاز ده: {n} من {m} حسابات (حد النسخة التجريبية).',
     tWelcome: 'أهلاً بيك تاني يا {n}', tReady: 'الحساب جاهز يا {n}', tInstalled: 'اتثبت {n}', tRemoved: 'اتشال {n} من الشاشة',
     tTransferred: 'حوّلت {a} لازم لـ {n}', tTopup: 'اتشحن 100 لازم تجريبي', tLoggedOut: 'خرجت من الحساب', tDeleted: 'الحساب اتمسح بكل بياناته',
-    aiSub: 'مساعد ذكاء اصطناعي مجاني، بيفتح في تاب جديد', bloxSub: 'اصنع لعبتك والعبها، بيفتح في تاب جديد', mailSub: 'رسائل ديمو', newsSub: 'عناصر ديمو، مش أخبار حقيقية', tubeSub: 'فيديو من غير إعلانات', marketSub: 'بيع واشتري بعملة لازم',
+    aiSub: 'مساعد ذكاء اصطناعي مجاني، بيفتح في تاب جديد', bloxSub: 'اصنع لعبتك والعبها، بيفتح في تاب جديد', mailSub: 'رسائل ديمو', newsSub: 'أخبار الدولة والتحديثات اللي نزلت', tubeSub: 'فيديو من غير إعلانات', marketSub: 'بيع واشتري بعملة لازم',
     domainsSub: 'احجز عنوان لموقعك', publishSub: 'ارفع فولدر ويطلع لينك', searchSub: 'دوّر في تطبيقاتك', walletSub: 'رصيدك وتحويلاتك',
     searchPh: 'اكتب اسم تطبيق', searchNone: 'مفيش تطبيق بالاسم ده.', searchHint: 'البحث بيدور في التطبيقات المثبتة واللي في الأب ستور.',
     domainPh: 'اسمك', domainBtn: 'شوف', domainFree: 'متاح', domainTaken: 'محجوز', domainDemo: 'ده فحص ديمو، مش تسجيل حقيقي.',
@@ -102,7 +102,7 @@ window.LAZEM_I18N = {
     slots: 'On this device: {n} of {m} accounts (demo limit).',
     tWelcome: 'Welcome back, {n}', tReady: 'Your account is ready, {n}', tInstalled: '{n} installed', tRemoved: '{n} removed from the home screen',
     tTransferred: 'Sent {a} Lazem to {n}', tTopup: 'Demo top-up of 100 Lazem', tLoggedOut: 'Signed out', tDeleted: 'Account deleted with all its data',
-    aiSub: 'A free AI assistant, opens in a new tab', bloxSub: 'Make and play your own games, opens in a new tab', mailSub: 'Demo messages', newsSub: 'Demo items, not real news', tubeSub: 'Video without ads', marketSub: 'Buy and sell in Lazem',
+    aiSub: 'A free AI assistant, opens in a new tab', bloxSub: 'Make and play your own games, opens in a new tab', mailSub: 'Demo messages', newsSub: 'News and updates about the state', tubeSub: 'Video without ads', marketSub: 'Buy and sell in Lazem',
     domainsSub: 'Claim your address', publishSub: 'Upload a folder, get a link', searchSub: 'Search your apps', walletSub: 'Your balance and transfers',
     searchPh: 'Type an app name', searchNone: 'No app with that name.', searchHint: 'Search looks through installed apps and the store.',
     domainPh: 'yourname', domainBtn: 'Check', domainFree: 'free', domainTaken: 'taken', domainDemo: 'A demo check, not a real registration.',
@@ -130,8 +130,8 @@ window.LAZEM_APPS = [
 ];
 
 window.LAZEM_NAMES = {
-  ar: { lazemai: 'لازِم AI', blox: 'Lazem-blox', mail: 'البريد', news: 'الأخبار', tube: 'لازِم تيوب', market: 'السوق', wallet: 'المحفظة', domains: 'دومينات', publish: 'نشر موقع', search: 'البحث', lazemide: 'لازم IDE', games: 'ألعاب', music: 'موسيقى', maps: 'خرايط', account: 'الحساب', settings: 'الإعدادات', appstore: 'الأب ستور' },
-  en: { lazemai: 'Lazem AI', blox: 'Lazem Blox', mail: 'Mail', news: 'News', tube: 'LazemTube', market: 'Market', wallet: 'Wallet', domains: 'Domains', publish: 'Publish', search: 'Search', lazemide: 'Lazem IDE', games: 'Games', music: 'Music', maps: 'Maps', account: 'Account', settings: 'Settings', appstore: 'App Store' }
+  ar: { lazemai: 'لازِم AI', blox: 'Lazem-blox', mail: 'البريد', news: 'أخبار الدولة', tube: 'لازِم تيوب', market: 'السوق', wallet: 'المحفظة', domains: 'دومينات', publish: 'نشر موقع', search: 'البحث', lazemide: 'لازم IDE', games: 'ألعاب', music: 'موسيقى', maps: 'خرايط', account: 'الحساب', settings: 'الإعدادات', appstore: 'الأب ستور' },
+  en: { lazemai: 'Lazem AI', blox: 'Lazem Blox', mail: 'Mail', news: 'State News', tube: 'LazemTube', market: 'Market', wallet: 'Wallet', domains: 'Domains', publish: 'Publish', search: 'Search', lazemide: 'Lazem IDE', games: 'Games', music: 'Music', maps: 'Maps', account: 'Account', settings: 'Settings', appstore: 'App Store' }
 };
 
 // Second batch of words: the settings app, the mail app, the market and the account.
@@ -180,7 +180,7 @@ window.LAZEM_NAMES = {
       photo: 'Your photo', changePhoto: 'Change photo', displayName: 'Display name', saveName: 'Save name', nameSaved: 'Name updated',
       emailFixed: 'The email cannot be changed.',
       tBought: 'Bought {n}', tNotEnough: 'Not enough', tPublished: 'Site published (demo)', tPhoto: 'Photo updated', tSent: 'Message sent',
-      searchAll: 'Search everything: mail, news, video, market, apps', results: 'Results',
+      searchAll: 'Search everything: mail, announcements, video, market, apps', results: 'Results',
       aiBal: 'Your shared balance', aiLevel: 'Assistant level', aiUpgrade: 'Upgrade the assistant', aiCost: 'Cost', aiMax: 'Top level reached',
       aiOpen: 'Open the real Lazem AI', aiNote: 'Upgrades spend the same Lazem as the wallet and the market.',
       bloxBal: 'Your shared balance', bloxOpen: 'Open Lazem-blox', bloxNote: 'The same balance you spend in the market and send from the wallet. The real site is still separate; this is the state door to it.',
